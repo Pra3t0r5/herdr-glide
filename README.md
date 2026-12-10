@@ -1,4 +1,4 @@
-# Glide
+# <img src="assets/icon.svg" width="44" align="top" alt=""> Glide
 
 A [Herdr](https://herdr.dev) mod: one chord moves the keyboard anywhere in the window, with no mode to switch. Plus three chords to reopen a closed terminal, toggle the sidebar and copy where you are.
 
@@ -13,7 +13,9 @@ going:
 Plain arrows, `esc` and `enter` work too while the sidebar or the tab bar has the keyboard. A small pill at the
 bottom left says where the keyboard is and how to get back.
 
-![Glide in the sidebar](preview.png)
+![Glide: cmd+option+arrows past the edge, the sidebar, the tab bar, and the three extra chords](assets/teaser.webp)
+
+[Watch it as MP4](assets/teaser.mp4) · 18 s.
 
 It reads your layout, so a sidebar on the right or a tab bar at the bottom works the same way, mirrored.
 
