@@ -1,6 +1,6 @@
 # Glide
 
-A [Herdr](https://herdr.dev) mod: one chord moves the keyboard anywhere in the window, with no mode to switch.
+A [Herdr](https://herdr.dev) mod: one chord moves the keyboard anywhere in the window, with no mode to switch. Plus three chords to reopen a closed terminal, toggle the sidebar and copy where you are.
 
 `cmd+option+arrows` moves between terminals, as it does in Herdr already. At the edge of the terminals it keeps
 going:
@@ -16,6 +16,16 @@ bottom left says where the keyboard is and how to get back.
 ![Glide in the sidebar](preview.png)
 
 It reads your layout, so a sidebar on the right or a tab bar at the bottom works the same way, mirrored.
+
+## Three more chords
+
+| chord | what it does |
+|---|---|
+| `cmd+shift+t` | reopens the last terminal you closed, in its folder: beside its old neighbours when its tab is still there, else as a new tab of its space, else as a new space. Glide remembers the last 20. A closed terminal's process is gone, so it comes back as a fresh shell unless a `reopen` hook says what to run |
+| `cmd+shift+s` | shows or hides the sidebar, whatever the layout calls it |
+| `cmd+shift+c` | copies where the keyboard is: `folder · terminal` in a terminal, `folder · tab` in the tab bar, `folder · space · tab` on a space in the sidebar |
+
+The installer binds them only where the chord is free.
 
 ## Install
 
@@ -47,14 +57,25 @@ Editing `keys.json` makes it yours in Herdr's eyes: later Herdr releases stop ad
 Optional `~/.config/herdr-app/glide.json`:
 
 ```json
-{ "sidebar": ["my-rail"], "tabs": ["my-strip"], "hints": false }
+{
+  "sidebar": ["my-rail"],
+  "tabs": ["my-strip"],
+  "hints": false,
+  "copy": { "command": ["/path/to/my-copy-hook"] },
+  "reopen": { "command": ["/path/to/my-reopen-hook"] }
+}
 ```
 
 - `sidebar`, `tabs`: list mods of your own that Glide should treat as the sidebar or the tab bar. Herdr's `spaces`,
   `agents`, `sheet-side`, `tabs`, `sheet-tabs` and `terminals-bar`, and their clones, are known already.
 - `hints: false` hides the pill.
+- `copy`, `reopen`: hooks. Glide runs the command with one more argument, a JSON object describing what it is about
+  to copy or reopen (`kind`, `cwd`, `terminal`, `name`, `title`, `program`, `programName`, `agent`, `labels`, `tab`,
+  `space`, …), and waits up to 5 s. A `copy` hook prints the text to copy. A `reopen` hook prints
+  `{"argv": [...], "folder": "..."}` to say what to run. Empty output, a non-zero exit or a timeout falls back to
+  Glide's own behaviour. Example: copy the conversation name of a coding agent, or resume it on reopen.
 
-Run `glide.reload` from the command palette after editing it.
+Run «Glide: reload settings» from the command palette after editing it.
 
 Glide publishes where the keyboard is in Herdr's shared state, `shared("glide")`:
 `{ zone: "panes" | "sidebar" | "tabs", cursor, holdsKeyboard }`. Another mod can read it to draw its own indicator.

@@ -3,6 +3,9 @@
     "cmd-alt-left": "glide.left",
     "cmd-alt-right": "glide.right",
     "cmd-alt-up": "glide.up",
-    "cmd-alt-down": "glide.down"
+    "cmd-alt-down": "glide.down",
+    "cmd-shift-t": "glide.reopen",
+    "cmd-shift-s": "glide.sidebar",
+    "cmd-shift-c": "glide.copy"
   }
 }
