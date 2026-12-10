@@ -5,7 +5,8 @@ edge of the terminals it keeps going: left from the leftmost terminal puts the k
 the top terminal puts it in the tab bar. In the sidebar, up and down step through the spaces and then the agents.
 In the tab bar, left and right step through the tabs. The opposite arrow, `esc` or `enter` gives the keyboard back
 to a terminal. There is no mode to switch on or off: where focus can't go any further, it glides into the next part
-of the window.
+of the window. Three more chords ride along: `cmd+shift+t` reopens the last closed terminal in its folder,
+`cmd+shift+s` shows or hides the sidebar, and `cmd+shift+c` copies where the keyboard is (folder and name).
 
 ![Glide](preview.png)
 
@@ -41,6 +42,16 @@ of the window.
   top tab bar, the topmost terminal on the sidebar's side from the sidebar.
 - Plain arrows, `esc` and `enter` work too while the sidebar or the tab bar has the keyboard. Other keys pass on.
 - A click anywhere else gives up the region: the pill closes and the next chord starts from the focused terminal.
+- **`cmd+shift+t`** reopens the most recently closed terminal (Glide keeps the last 20, newest last). It opens in the
+  closed terminal's folder: split right in its tab when that tab still exists (`tab.select`, then
+  `terminal.open {place: "right"}`), else `tab.new` in its space, else `space.new`. A toast says `Reopened` with the
+  folder and name; with nothing to reopen, a warning toast says so.
+- **`cmd+shift+s`** toggles the sidebar node (`layout.toggle`), shown or hidden. Hiding it while it holds the keyboard
+  gives the keyboard back to a terminal first.
+- **`cmd+shift+c`** copies, by where the keyboard is: in a terminal `<cwd> · <name>`; in the tab bar
+  `<cwd of the tab's focused terminal> · <tab name>`; on a space in the sidebar `<space folder> · <space name> · <shown
+  tab>`. A terminal's name is its pane name, else its title unless the title is just its id, else the program's name
+  (`zsh`). A `success` toast `Copied` shows the text.
 - Agent statuses play no part.
 
 ## Built from
@@ -68,12 +79,25 @@ of the window.
     `sidebar` or `tabs`.
   - Optional `~/.config/herdr-app/glide.json`: `{ "sidebar": ["my-rail"], "tabs": ["my-strip"], "hints": false }`
     adds list mods of your own and hides the pill. `glide.reload` reads it again.
+- Copy, reopen and the sidebar toggle in `main.js`:
+  - every 1000 ms it snapshots the live terminals (`panes()` joined with `terminals()` by address, `state` not
+    `finished`): terminal, pane, tab, space, machine, cwd, name, title, program key and name, agent, labels. One that
+    leaves the snapshot is pushed on the closed stack;
+  - the clipboard is `exec("sh", ["-c", 'printf %s "$1" | LC_ALL=en_US.UTF-8 pbcopy', "glide", text])` on macOS,
+    `wl-copy`/`xclip`/`xsel` on Linux, `clip.exe` on Windows;
+  - `sidebarNode(layout())` in `core.js` finds the row child that holds a sidebar list, hidden or not, and returns its
+    `id` for `layout.toggle`;
+  - hooks from `glide.json` (`copy`, `reopen`: `{ "command": [...] }`) run with the context as one more JSON argument,
+    5 s timeout; plain text or a JSON object on stdout.
 - `mods/glide-badge/main.js`: the pill, opened with
   `openOverlay({ mod: "glide-badge", kind: "window", frame: "none", width: 360, height: 34, at })` and closed with
   `closeOverlay(id)` on leaving. It reads its text from `props().badge`.
 - `keys.json`: `global` `cmd-alt-left/right/up/down` → `glide.left/right/up/down`, in place of Herdr's
-  `pane.go:<direction>`.
-- No network, no programs, no files outside its folder but the optional `glide.json`.
+  `pane.go:<direction>`; `cmd-shift-t` → `glide.reopen`, `cmd-shift-s` → `glide.sidebar`, `cmd-shift-c` →
+  `glide.copy`, only where free.
+- `mod.json` `palette`: the four commands (reopen, sidebar, copy, reload settings) in the command palette.
+- No network. It runs `sh` with the platform's clipboard program for copy, and the hook commands the person sets in
+  `glide.json`. It reads no files outside its folder but `glide.json`.
 
 ## Watch out
 
@@ -93,6 +117,12 @@ of the window.
   into the one Herdr writes on first start.
 - Editing `keys.json` makes the file yours: later Herdr releases stop adding their new default keys to it.
 
+- **`pbcopy` without a UTF-8 locale** turns `·` into `¬∑`: `exec` doesn't carry the person's locale. Set
+  `LC_ALL` on the `pbcopy` side.
+- **A shell's title is its terminal id** (`t4`) when the shell sets none. Don't copy that as its name.
+- **A closed terminal is gone**, process and scrollback. Reopen starts a new one; only a hook can resume a
+  conversation (for example from a `claude.session` label).
+
 ## Done when
 
 - `herdr-app check` passes for `mods/glide` and `mods/glide-badge`, and `herdr-app status` shows no errors.
@@ -107,3 +137,9 @@ of the window.
   the first agent, and stops at the last one.
 - Real key presses do the same: `cmd+option+←` at the edge, then plain `↓`, `↑`, `esc`.
 - While a region holds the keyboard, `herdr-app status` lists the overlay `glide-badge`; after leaving, none.
+- `cmd+shift+c` in a shell copies `<home> · zsh`; in the tab bar `<home> · 1`; on the first space
+  `<home> · alpha · 1` (read with `pbpaste`, UTF-8).
+- `cmd+shift+s` hides the sidebar in a `herdr-app shot`, and again shows it.
+- Close a terminal in a split, then `cmd+shift+t`: a new terminal appears in that tab, in the closed one's folder.
+- With a `copy` hook that prints `HOOK …`, the clipboard holds the hook's text; with a `reopen` hook that prints
+  `{"argv": ["sh", "-c", "echo reopened-by-hook; exec zsh -l"]}`, the new terminal shows `reopened-by-hook`.

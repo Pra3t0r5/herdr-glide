@@ -1,7 +1,12 @@
 {
   "place": "none",
   "title": "Glide",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "herdr": "0.1.21",
-  "palette": [{ "title": "Glide: reload settings", "command": "glide.reload", "words": "glide.json keyboard navigation" }]
+  "palette": [
+    { "title": "Glide: reopen the last closed terminal", "command": "glide.reopen", "words": "restore undo close terminal" },
+    { "title": "Glide: show or hide the sidebar", "command": "glide.sidebar", "words": "toggle sidebar collapse" },
+    { "title": "Glide: copy where you are", "command": "glide.copy", "words": "copy cwd folder name terminal tab space" },
+    { "title": "Glide: reload settings", "command": "glide.reload", "words": "glide.json keyboard navigation" }
+  ]
 }

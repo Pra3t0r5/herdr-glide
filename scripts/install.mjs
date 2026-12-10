@@ -8,7 +8,15 @@ import { spawnSync } from "node:child_process";
 export const MOD = "glide";
 export const FOLDERS = { glide: "Glide", "glide-badge": "Glide badge" };
 export const BLOCK = `{ "id": "glide", "type": "block", "size": { "px": 0 }, "content": { "mod": "glide" } }`;
-export const BINDINGS = { "cmd-alt-left": "left", "cmd-alt-right": "right", "cmd-alt-up": "up", "cmd-alt-down": "down" };
+export const BINDINGS = [
+  { chord: "cmd-alt-left", action: "glide.left", was: "pane.go:left" },
+  { chord: "cmd-alt-right", action: "glide.right", was: "pane.go:right" },
+  { chord: "cmd-alt-up", action: "glide.up", was: "pane.go:up" },
+  { chord: "cmd-alt-down", action: "glide.down", was: "pane.go:down" },
+  { chord: "cmd-shift-t", action: "glide.reopen", was: null },
+  { chord: "cmd-shift-s", action: "glide.sidebar", was: null },
+  { chord: "cmd-shift-c", action: "glide.copy", was: null },
+];
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -16,25 +24,23 @@ const exists = (path) => stat(path).then(() => true, () => false);
 
 const readJson = async (path, fallback) => ((await exists(path)) ? JSON.parse(await readFile(path, "utf8")) : fallback);
 
-const glideAction = (direction) => `${MOD}.${direction}`;
-
 export function planKeys(keys, { force = false, remove = false } = {}) {
   const next = structuredClone(keys ?? {});
   next.global = { ...(next.global ?? {}) };
   const changed = [];
   const conflicts = [];
-  for (const [chord, direction] of Object.entries(BINDINGS)) {
+  for (const { chord, action, was } of BINDINGS) {
     const current = next.global[chord];
     if (remove) {
-      if (current === glideAction(direction)) {
-        next.global[chord] = `pane.go:${direction}`;
-        changed.push(chord);
-      }
+      if (current !== action) continue;
+      if (was) next.global[chord] = was;
+      else delete next.global[chord];
+      changed.push(chord);
       continue;
     }
-    if (current === glideAction(direction)) continue;
-    if (current === undefined || current === `pane.go:${direction}` || force) {
-      next.global[chord] = glideAction(direction);
+    if (current === action) continue;
+    if (current === undefined || current === was || force) {
+      next.global[chord] = action;
       changed.push(chord);
     } else {
       conflicts.push(`${chord} is "${current}"`);
@@ -133,7 +139,7 @@ export async function uninstall(home, { dryRun = false, log = console.log } = {}
   const keysPath = join(home, "keys.json");
   if (await exists(keysPath)) {
     const plan = planKeys(await readJson(keysPath, {}), { remove: true });
-    log(`keys     ${plan.changed.length ? `${dryRun ? "would restore" : "restored"} pane.go on ${plan.changed.join(", ")}` : "nothing bound to Glide"}`);
+    log(`keys     ${plan.changed.length ? `${dryRun ? "would unbind" : "unbound"} ${plan.changed.join(", ")} (pane.go back on the arrows)` : "nothing bound to Glide"}`);
     if (plan.changed.length && !dryRun) await writeFile(keysPath, `${JSON.stringify(plan.keys, null, 2)}\n`);
   }
   for (const layout of await personalLayouts(home)) {
@@ -172,7 +178,7 @@ async function main(argv) {
     console.log(`check    ${(check.stdout || check.stderr).trim()}`);
     if (check.status !== 0) return check.status;
   }
-  console.log("done     cmd+option+arrows now glide across terminals, the tab bar and the sidebar");
+  console.log("done     cmd+option+arrows glide past the terminals; cmd+shift+t reopens, cmd+shift+s toggles the sidebar, cmd+shift+c copies where you are");
   return 0;
 }
 

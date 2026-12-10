@@ -20,11 +20,18 @@ const compact = `{"id":"root","type":"row","children":[{"id":"main","type":"bloc
 
 test("install binds the default pane.go chords, keeps everything else and leaves no stray chords", () => {
   const { keys, changed, conflicts } = planKeys({ global: { "cmd-t": "tab.new", "cmd-alt-left": "pane.go:left" }, terminal: { "cmd-left": "send:\u0001" } });
-  assert.deepEqual(changed, ["cmd-alt-left", "cmd-alt-right", "cmd-alt-up", "cmd-alt-down"]);
+  assert.deepEqual(changed, ["cmd-alt-left", "cmd-alt-right", "cmd-alt-up", "cmd-alt-down", "cmd-shift-t", "cmd-shift-s", "cmd-shift-c"]);
+  assert.equal(keys.global["cmd-shift-t"], "glide.reopen");
   assert.deepEqual(conflicts, []);
   assert.equal(keys.global["cmd-t"], "tab.new");
   assert.equal(keys.global["cmd-alt-left"], "glide.left");
   assert.equal(keys.terminal["cmd-left"], "send:\u0001");
+});
+
+test("a new chord already in use keeps its action and uninstall leaves it alone", () => {
+  const taken = { global: { "cmd-shift-c": "terminal.copy" } };
+  assert.deepEqual(planKeys(taken).conflicts, ['cmd-shift-c is "terminal.copy"']);
+  assert.equal(planKeys(taken, { remove: true }).keys.global["cmd-shift-c"], "terminal.copy");
 });
 
 test("install keeps a chord the person bound to something else unless forced", () => {
@@ -65,7 +72,9 @@ test("install and uninstall touch only personal layouts, run twice to the same f
 
   await uninstall(home, { log: quiet });
   assert.equal(await readFile(join(home, "layouts", "mine.json"), "utf8"), compact);
-  assert.equal(JSON.parse(await readFile(join(home, "keys.json"), "utf8")).global["cmd-alt-left"], "pane.go:left");
+  const restored = JSON.parse(await readFile(join(home, "keys.json"), "utf8")).global;
+  assert.equal(restored["cmd-alt-left"], "pane.go:left");
+  assert.equal("cmd-shift-t" in restored, false);
   await assert.rejects(stat(join(home, "mods", "glide")));
   await assert.rejects(stat(join(home, "mods", "glide-badge")));
 });

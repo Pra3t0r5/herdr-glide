@@ -149,3 +149,39 @@ test("plain arrows, escape and enter drive a region; chords and letters do not",
   assert.equal(keyDirection(key("a")), null);
   assert.equal(keyDirection({}), null);
 });
+
+import { sidebarNode, copyText, closedTerminals, remember, reopenPlace, parseHookOutput } from "../mods/glide/core.js";
+
+test("the sidebar node to toggle is the row child that holds the lists, shown or hidden", () => {
+  assert.deepEqual(sidebarNode(herdrMain()), { id: "sidebar", hidden: false });
+  assert.deepEqual(sidebarNode(herdrMain({ sidebarHidden: true })), { id: "sidebar", hidden: true });
+  assert.equal(sidebarNode({ id: "root", type: "column", children: [block("spaces", "spaces"), tabBlock] }), null);
+});
+
+test("the copied text is the folder and the name of what holds the keyboard", () => {
+  assert.equal(copyText({ kind: "terminal", cwd: "/w/app", name: "zsh" }), "/w/app · zsh");
+  assert.equal(copyText({ kind: "tab", cwd: "/w/app", tab: "review" }), "/w/app · review");
+  assert.equal(copyText({ kind: "space", folder: "/w", space: "work", tab: "review" }), "/w · work · review");
+  assert.equal(copyText({ kind: "terminal", cwd: null, name: " " }), "");
+});
+
+test("a terminal that leaves the live list is remembered, newest last, up to the limit", () => {
+  const a = { terminal: "t1" }, b = { terminal: "t2" }, c = { terminal: "t3" };
+  assert.deepEqual(closedTerminals([a, b, c], [a, c]), [b]);
+  assert.deepEqual(closedTerminals([a], [a, b]), []);
+  assert.deepEqual(remember([a, b], [c], 2), [b, c]);
+});
+
+test("a closed terminal reopens in its tab, else its space, else a new space", () => {
+  const ids = { spaceIds: ["s1"], tabIds: ["x1"] };
+  assert.deepEqual(reopenPlace({ tab: "x1", space: "s1" }, ids), { place: "split", tab: "x1" });
+  assert.deepEqual(reopenPlace({ tab: "gone", space: "s1" }, ids), { place: "tab", space: "s1" });
+  assert.deepEqual(reopenPlace({ tab: "gone", space: "gone" }, ids), { place: "space" });
+});
+
+test("a hook answers plain text or a JSON object, and nothing else counts", () => {
+  assert.deepEqual(parseHookOutput("/w · t3 · review\n"), { text: "/w · t3 · review" });
+  assert.deepEqual(parseHookOutput('{"argv":["claude","--resume","x"]}'), { argv: ["claude", "--resume", "x"] });
+  assert.equal(parseHookOutput("{broken"), null);
+  assert.equal(parseHookOutput("  "), null);
+});

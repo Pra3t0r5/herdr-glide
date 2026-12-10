@@ -120,3 +120,68 @@ export function keyDirection(event) {
   if (plain && (key === "escape" || key === "enter")) return "back";
   return null;
 }
+
+function allPaths(tree) {
+  const out = [];
+  const walk = (node, path) => {
+    if (!node || typeof node !== "object") return;
+    const here = [...path, node];
+    out.push(here);
+    for (const child of Array.isArray(node.children) ? node.children : []) walk(child, here);
+  };
+  walk(tree, []);
+  return out;
+}
+
+export function sidebarNode(tree, mods = DEFAULT_MODS) {
+  const paths = allPaths(tree);
+  const main = paths.find((p) => isTabBlock(p[p.length - 1]));
+  if (!main) return null;
+  for (const p of paths) {
+    if (!named(modOf(p[p.length - 1]), mods.sidebar)) continue;
+    let i = 0;
+    while (i < p.length && i < main.length && p[i] === main[i]) i++;
+    if (i === 0 || i >= p.length || p[i - 1].type !== "row") continue;
+    const node = p[i];
+    if (typeof node.id === "string" && node.id) return { id: node.id, hidden: node.hidden === true };
+  }
+  return null;
+}
+
+const clean = (value) => (typeof value === "string" ? value.trim() : "");
+
+export function copyText(context) {
+  const join = (...parts) => parts.map(clean).filter(Boolean).join(" · ");
+  if (context.kind === "space") return join(context.folder, context.space, context.tab);
+  if (context.kind === "tab") return join(context.cwd, context.tab);
+  return join(context.cwd, context.name);
+}
+
+export function closedTerminals(before, after) {
+  const alive = new Set(after.map((t) => t.terminal));
+  return before.filter((t) => !alive.has(t.terminal));
+}
+
+export function remember(stack, closed, limit = 20) {
+  return [...stack, ...closed].slice(-limit);
+}
+
+export function reopenPlace(entry, { spaceIds, tabIds }) {
+  if (entry.tab && tabIds.includes(entry.tab)) return { place: "split", tab: entry.tab };
+  if (entry.space && spaceIds.includes(entry.space)) return { place: "tab", space: entry.space };
+  return { place: "space" };
+}
+
+export function parseHookOutput(stdout) {
+  const text = typeof stdout === "string" ? stdout.trim() : "";
+  if (!text) return null;
+  if (text.startsWith("{")) {
+    try {
+      const value = JSON.parse(text);
+      return value && typeof value === "object" ? value : null;
+    } catch {
+      return null;
+    }
+  }
+  return { text };
+}
