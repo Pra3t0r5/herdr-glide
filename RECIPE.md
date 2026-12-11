@@ -5,7 +5,7 @@ edge of the terminals it keeps going: left from the leftmost terminal puts the k
 the top terminal puts it in the tab bar. In the sidebar, up and down step through the spaces and then the agents.
 In the tab bar, left and right step through the tabs. The opposite arrow, `esc` or `enter` gives the keyboard back
 to a terminal. There is no mode to switch on or off: where focus can't go any further, it glides into the next part
-of the window. Three more chords ride along: `cmd+shift+t` reopens the last closed terminal in its folder,
+of the window: past the bottom terminal into the next space, and a collapsed sidebar opens while you are in it. Three more chords ride along: `cmd+shift+t` reopens the last closed terminal in its folder,
 `cmd+shift+s` shows or hides the sidebar, and `cmd+shift+c` copies where the keyboard is (folder and name).
 
 ![Glide](preview.png)
@@ -13,11 +13,13 @@ of the window. Three more chords ride along: `cmd+shift+t` reopens the last clos
 ## What you see
 
 - Nothing while the keyboard is in a terminal. The mod's copy is a 0 px block in the layout.
-- In the sidebar or the tab bar, a pill floats at the bottom left, 12 px from the edge and 68 px above the bottom
-  of the window. It is 360 × 34 px, fully rounded, with the theme's `popover` fill, a 1 px `accent` border and a
-  7 px `accent` dot. Its text is 12 px: `Glide · Sidebar` (semibold, `foreground`), then
-  `↑↓ spaces and agents · → back · esc` (`muted`, truncated). In the tab bar it reads `Glide · Tabs` and
-  `←→ tabs · ↓ back · esc`. The arrow that leads back follows where the sidebar or the bar sits.
+- In the sidebar or the tab bar, a ring of 3 px in the theme's `accent` color outlines that region, pulsing between
+  45% and 100% opacity every 1.4 s. Edges that would sit on the window's left or right side are left out (the
+  window's side is the boundary there). A label 28 px tall sits inside the sidebar's bottom (8 px in, 10 px up) or
+  just under the tab bar (8 px in, 6 px down): `popover` fill, 1 px `accent` border, 8 px corners, a 6 px pulsing
+  `accent` dot, the region's name in `accent` (`Sidebar`, `Tabs`) and `↑↓ move · → back · esc` or
+  `←→ move · ↓ back · esc` in `muted`, truncated.
+- When the window's width can't be measured, a 360 × 34 px label at the bottom left stands in for the ring.
 - The terminal's cursor turns hollow while the sidebar or the tab bar has the keyboard.
 - Each step shows what it lands on right away. The sidebar's selected space or agent changes, the tab bar's active
   tab changes, and the terminals behind follow.
@@ -29,19 +31,27 @@ of the window. Three more chords ride along: `cmd+shift+t` reopens the last clos
   - toward the side the sidebar sits on (left in Herdr's layouts), the sidebar takes the keyboard. The cursor
     starts on the shown space;
   - toward the tab bar (up when it is on top), the tab bar takes the keyboard;
+  - toward a hidden sidebar's side, the sidebar is shown (`layout.toggle`) and takes the keyboard; leaving it any
+    way (arrow, `esc`, `enter`, a click elsewhere) hides it again. Toggling it yourself with `cmd+shift+s` while there
+    keeps your choice;
+  - down from the bottom terminal (with the tab bar on top) selects the next space and puts the keyboard in its tab
+    bar; with the tab bar at the bottom the stack is mirrored (up from the top terminal: the previous space's tab
+    bar); with no tab bar, down goes to the next space's top-left terminal and up to the previous space's bottom-left
+    one. The first and last spaces are the ends;
   - any other edge does nothing.
 - **In the sidebar:** down steps to the next space; after the last space it steps to the first agent, then down
   the agents, and stops at the last one. Up walks back the same way and stops at the first space. Each step shows
   what it lands on: `space.select`, or `agent.select` in the agents list's own order. Toward the terminals (or
   `esc` / `enter`) leaves. Away from the terminals does nothing.
-- **In the tab bar:** left and right step through the shown space's tabs (settled tabs are skipped unless shown)
+- **In the tab bar:** away from the terminals (up from a top bar) selects the previous space and lands in its
+  bottom-left terminal. Left and right step through the shown space's tabs (settled tabs are skipped unless shown)
   and stop at the ends. Left from the first tab goes to the sidebar when the sidebar is on the left; right from the
   last tab, when it is on the right. Toward the terminals (or `esc` / `enter`) leaves; away does nothing.
 - **Leaving the sidebar** returns to the terminal you came from when it is still in the shown tab. Otherwise, and
   always when leaving the tab bar, the keyboard lands in the terminal closest to where you leave: top-left from a
   top tab bar, the topmost terminal on the sidebar's side from the sidebar.
 - Plain arrows, `esc` and `enter` work too while the sidebar or the tab bar has the keyboard. Other keys pass on.
-- A click anywhere else gives up the region: the pill closes and the next chord starts from the focused terminal.
+- A click anywhere else gives up the region: the ring closes and the next chord starts from the focused terminal.
 - **`cmd+shift+t`** reopens the most recently closed terminal (Glide keeps the last 20, newest last). It opens in the
   closed terminal's folder: split right in its tab when that tab still exists (`tab.select`, then
   `terminal.open {place: "right"}`), else `tab.new` in its space, else `space.new`. A toast says `Reopened` with the
@@ -78,7 +88,7 @@ of the window. Three more chords ride along: `cmd+shift+t` reopens the last clos
   - It publishes `setShared("glide", { zone, cursor, holdsKeyboard })` whenever that changes. `zone` is `panes`,
     `sidebar` or `tabs`.
   - Optional `~/.config/herdr-app/glide.json`: `{ "sidebar": ["my-rail"], "tabs": ["my-strip"], "hints": false }`
-    adds list mods of your own and hides the pill. `glide.reload` reads it again.
+    adds list mods of your own and hides the ring. `glide.reload` reads it again.
 - Copy, reopen and the sidebar toggle in `main.js`:
   - every 1000 ms it snapshots the live terminals (`panes()` joined with `terminals()` by address, `state` not
     `finished`): terminal, pane, tab, space, machine, cwd, name, title, program key and name, agent, labels. One that
@@ -89,7 +99,12 @@ of the window. Three more chords ride along: `cmd+shift+t` reopens the last clos
     `id` for `layout.toggle`;
   - hooks from `glide.json` (`copy`, `reopen`: `{ "command": [...] }`) run with the context as one more JSON argument,
     5 s timeout; plain text or a JSON object on stdout.
-- `mods/glide-badge/main.js`: the pill, opened with
+- The ring: `regionSizes(layout())` reads the sidebar node's and the tab bar block's `size.px`; the window's width is
+  measured on each entry by a 2 px tall `glide-badge` window with `width: 1` (a share of the window) at the bottom
+  left, whose `on_size_change` publishes `shared("glide.window")`; it closes at once. `regionBox` and `ringEdges` give
+  four `kind: "window"`, `frame: "none"` overlays of `glide-badge` with `props.edge` (a full `accent` div with
+  `.loop("opacity", { from: 0.45, to: 1, period: 1400 })`), and `chipSpot` places the label.
+- `mods/glide-badge/main.js`: the label, the ring edges and the measuring window, opened with
   `openOverlay({ mod: "glide-badge", kind: "window", frame: "none", width: 360, height: 34, at })` and closed with
   `closeOverlay(id)` on leaving. It reads its text from `props().badge`.
 - `keys.json`: `global` `cmd-alt-left/right/up/down` → `glide.left/right/up/down`, in place of Herdr's
@@ -103,10 +118,10 @@ of the window. Three more chords ride along: `cmd+shift+t` reopens the last clos
 
 - **Focus is asynchronous.** `focused().pane` doesn't change right after `run("pane.go")`. Poll it every 4 ms for
   up to 150 ms before calling a terminal an edge (Edge Nav found this first).
-- **The pill must be another mod.** Opened as a window of `glide` itself, the window becomes a shown copy, and
+- **The ring and label must be another mod.** Opened as a window of `glide` itself, the window becomes a shown copy, and
   `glide.<command>` reaches it and not the anchor: moves get lost.
 - **Overlay props arrive through `props()`**, not through `init`'s first argument. Read them in `render`.
-- **A window sizes to its first layout.** Without `width` and `height` the pill is cut to `Glide ·`.
+- **A window sizes to its first layout.** Without `width` and `height` a label is cut to `Glide ·`.
 - **`agent.select` focuses the agent's terminal.** Take the keyboard back after each step (`cx.sleep(60)`, then
   `handle.focus()`), and keep the grace window so the focus check doesn't end the region.
 - **Hot reload doesn't end a waiting `nextCommand()` loop.** Bump `globalThis.__glideGeneration` in `init`; a stale
@@ -126,6 +141,11 @@ of the window. Three more chords ride along: `cmd+shift+t` reopens the last clos
 - **A closed terminal is gone**, process and scrollback. Reopen starts a new one; only a hook can resume a
   conversation (for example from a `claude.session` label).
 
+- **A window whose center is less than ~48 px from the window's left or right side is pushed inward** (measured:
+  a 2 px edge at x 0 is drawn at x 47). Leave those vertical edges out.
+- **Herdr has no window size** for a mod; the anchor's height comes from `on_size_change`, the width from the
+  measuring window.
+
 ## Done when
 
 - `herdr-app check` passes for `mods/glide` and `mods/glide-badge`, and `herdr-app status` shows no errors.
@@ -139,7 +159,12 @@ of the window. Three more chords ride along: `cmd+shift+t` reopens the last clos
 - With two agents (terminals printing `ESC ] 7501 ; state=working BEL`), `glide.down` past the last space selects
   the first agent, and stops at the last one.
 - Real key presses do the same: `cmd+option+←` at the edge, then plain `↓`, `↑`, `esc`.
-- While a region holds the keyboard, `herdr-app status` lists the overlay `glide-badge`; after leaving, none.
+- While a region holds the keyboard, `herdr-app status` lists the `glide-badge` overlays (ring edges and label);
+  after leaving, none.
+- With the sidebar hidden (`cmd+shift+s`), `glide.left` at the left edge shows it with the ring, and `glide.right`
+  hides it again.
+- From the bottom-right terminal of the first space, `glide.down` makes the second space shown with `zone` `tabs`;
+  `glide.up` goes back to the first space with `zone` `panes`.
 - `cmd+shift+c` in a shell copies `<home> · zsh`; in the tab bar `<home> · 1`; on the first space
   `<home> · alpha · 1` (read with `pbpaste`, UTF-8).
 - `cmd+shift+s` hides the sidebar in a `herdr-app shot`, and again shows it.

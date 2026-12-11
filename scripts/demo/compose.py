@@ -2,8 +2,6 @@ import subprocess, sys, os, csv, shutil
 R = sys.argv[1]; OUT = sys.argv[2]
 FONT = "/System/Library/Fonts/SFNS.ttf"
 BG = "#0b0c0e"; BAND = 92
-SKIP = {"f04.png", "f10.png"}
-HOLD = {"f00.png": 1.3, "f02.png": 1.3, "f14.png": 1.5, "f16.png": 1.7, "f07.png": 0.9, "f08.png": 1.1, "f11.png": 0.9}
 shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT)
 T = f"{OUT}/tmp"; os.makedirs(T)
 def run(*a): subprocess.run(list(a), check=True)
@@ -30,13 +28,13 @@ def frame(src, dst, keys, caption, pressed):
     b = f"{T}/band.png"; band(keys, caption, pressed, b)
     run("magick", src, "-background", BG, "-gravity", "north", "-extent", f"1024x{681 + BAND}",
         b, "-gravity", "south", "-geometry", "+0+24", "-composite", dst)
-rows = [r for r in csv.reader(open(f"{R}/manifest.tsv"), delimiter="\t") if r[0] not in SKIP]
+rows = list(csv.reader(open(f"{R}/manifest.tsv"), delimiter="\t"))
 seq = []; i = 0; prev = None
 for f, keys, cap, dur in rows:
     k = keys.split() if keys else []
     if prev and k:
         p = f"{OUT}/s{i:03d}.png"; frame(f"{R}/{prev}", p, k, cap, True); seq.append((p, 200)); i += 1
-    p = f"{OUT}/s{i:03d}.png"; frame(f"{R}/{f}", p, k, cap, False); seq.append((p, int(HOLD.get(f, min(float(dur), 0.8)) * 1000))); i += 1
+    p = f"{OUT}/s{i:03d}.png"; frame(f"{R}/{f}", p, k, cap, False); seq.append((p, int(float(dur) * 1000))); i += 1
     prev = f
 shutil.rmtree(T)
 with open(f"{OUT}/seq.tsv", "w") as fh:

@@ -153,8 +153,8 @@ test("plain arrows, escape and enter drive a region; chords and letters do not",
 import { sidebarNode, copyText, closedTerminals, remember, reopenPlace, parseHookOutput } from "../mods/glide/core.js";
 
 test("the sidebar node to toggle is the row child that holds the lists, shown or hidden", () => {
-  assert.deepEqual(sidebarNode(herdrMain()), { id: "sidebar", hidden: false });
-  assert.deepEqual(sidebarNode(herdrMain({ sidebarHidden: true })), { id: "sidebar", hidden: true });
+  assert.deepEqual(sidebarNode(herdrMain()), { id: "sidebar", hidden: false, side: "left" });
+  assert.deepEqual(sidebarNode(herdrMain({ sidebarHidden: true })), { id: "sidebar", hidden: true, side: "left" });
   assert.equal(sidebarNode({ id: "root", type: "column", children: [block("spaces", "spaces"), tabBlock] }), null);
 });
 
@@ -184,4 +184,69 @@ test("a hook answers plain text or a JSON object, and nothing else counts", () =
   assert.deepEqual(parseHookOutput('{"argv":["claude","--resume","x"]}'), { argv: ["claude", "--resume", "x"] });
   assert.equal(parseHookOutput("{broken"), null);
   assert.equal(parseHookOutput("  "), null);
+});
+
+import { spaceJump, nextSpace, regionSizes, regionBox, ringEdges, chipSpot } from "../mods/glide/core.js";
+
+test("a hidden sidebar still says which side it is on", () => {
+  assert.deepEqual(sidebarNode(herdrMain({ sidebarHidden: true })), { id: "sidebar", hidden: true, side: "left" });
+  const right = { id: "root", type: "row", children: [{ id: "work", type: "column", children: [tabBlock] }, { id: "side", type: "column", hidden: true, children: [block("a", "agents")] }] };
+  assert.deepEqual(sidebarNode(right), { id: "side", hidden: true, side: "right" });
+});
+
+test("with the tab bar on top, the spaces stack as tabs, terminals, tabs, terminals", () => {
+  const top = { sidebar: "left", tabs: "top" };
+  assert.deepEqual(spaceJump("panes", "down", top), { step: 1, land: "tabs" });
+  assert.deepEqual(spaceJump("tabs", "up", top), { step: -1, land: "bottom" });
+  assert.equal(spaceJump("panes", "up", top), null);
+  assert.equal(spaceJump("tabs", "down", top), null);
+  assert.equal(spaceJump("panes", "left", top), null);
+});
+
+test("with the tab bar at the bottom the stack is mirrored, and with none terminals meet terminals", () => {
+  const bottom = { sidebar: null, tabs: "bottom" };
+  assert.deepEqual(spaceJump("panes", "up", bottom), { step: -1, land: "tabs" });
+  assert.deepEqual(spaceJump("tabs", "down", bottom), { step: 1, land: "top" });
+  const none = { sidebar: null, tabs: null };
+  assert.deepEqual(spaceJump("panes", "down", none), { step: 1, land: "top" });
+  assert.deepEqual(spaceJump("panes", "up", none), { step: -1, land: "bottom" });
+});
+
+test("the first and the last space are the ends of the canvas", () => {
+  assert.equal(nextSpace(0, -1, 3), null);
+  assert.equal(nextSpace(2, 1, 3), null);
+  assert.equal(nextSpace(1, 1, 3), 2);
+});
+
+test("the ring wraps the sidebar or the tab bar from the layout's sizes", () => {
+  const tree = herdrMain();
+  tree.children[0].size = { px: 268 };
+  tree.children[1].children[0].size = { px: 42 };
+  const sizes = regionSizes(tree);
+  assert.deepEqual(sizes, { sidebar: 268, tabs: 42 });
+  const win = { width: 1200, height: 800 };
+  const regions = { sidebar: "left", tabs: "top" };
+  assert.deepEqual(regionBox("sidebar", regions, sizes, win), { x: 0, y: 0, w: 268, h: 800 });
+  assert.deepEqual(regionBox("tabs", regions, sizes, win), { x: 268, y: 0, w: 932, h: 42 });
+  assert.deepEqual(regionBox("sidebar", { sidebar: "right", tabs: null }, sizes, win), { x: 932, y: 0, w: 268, h: 800 });
+  assert.equal(regionBox("tabs", regions, sizes, null), null);
+  assert.equal(regionBox("tabs", regions, { sidebar: 268, tabs: null }, win), null);
+});
+
+test("the ring is four thin edges and the label sits inside the sidebar or under the tab bar", () => {
+  const edges = ringEdges({ x: 0, y: 0, w: 100, h: 50 }, 2);
+  assert.deepEqual(edges[0], { x: 0, y: 0, w: 100, h: 2 });
+  assert.deepEqual(edges[3], { x: 98, y: 2, w: 2, h: 46 });
+  assert.deepEqual(chipSpot("sidebar", { x: 0, y: 0, w: 268, h: 800 }, { w: 252, h: 28 }), { x: 8, y: 762 });
+  assert.deepEqual(chipSpot("tabs", { x: 268, y: 0, w: 900, h: 42 }), { x: 276, y: 48 });
+});
+
+test("a vertical edge that Herdr would push off the window's side is left out", () => {
+  const win = { width: 1024, height: 680 };
+  const sidebar = ringEdges({ x: 0, y: 0, w: 268, h: 680 }, 2, win);
+  assert.equal(sidebar.length, 3);
+  assert.ok(sidebar.some((e) => e.x === 266 && e.w === 2));
+  const tabs = ringEdges({ x: 0, y: 0, w: 1024, h: 42 }, 2, win);
+  assert.deepEqual(tabs.map((e) => e.w), [1024, 1024]);
+  assert.equal(ringEdges({ x: 268, y: 0, w: 756, h: 42 }, 2, win).length, 3);
 });

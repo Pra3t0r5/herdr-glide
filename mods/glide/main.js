@@ -1,6 +1,6 @@
 import { View, div } from "gpui-kit";
-import { nextCommand, focused, run, panes, spaces, agents, terminals, layout, readTextFile, appHome, checking, setShared, openOverlay, closeOverlay, exec, notify, window } from "herdr";
-import { DIRECTIONS, mergeMods, findRegions, edgeTarget, sidebarMove, tabsMove, landing, hint, keyDirection, DEFAULT_MODS, sidebarNode, copyText, closedTerminals, remember, reopenPlace, parseHookOutput } from "./core.js";
+import { nextCommand, focused, run, panes, spaces, agents, terminals, layout, readTextFile, appHome, checking, setShared, openOverlay, closeOverlay, exec, notify, window, shared } from "herdr";
+import { DIRECTIONS, mergeMods, findRegions, edgeTarget, sidebarMove, tabsMove, landing, hint, keyDirection, DEFAULT_MODS, sidebarNode, copyText, closedTerminals, remember, reopenPlace, parseHookOutput, spaceJump, nextSpace, regionSizes, regionBox, ringEdges, chipSpot } from "./core.js";
 
 const SETTLE_MS = 150;
 const GRACE_MS = 400;
@@ -76,6 +76,8 @@ export default class Glide extends View {
     this.graceUntil = 0;
     this.config = { mods: DEFAULT_MODS, hints: true, copy: null, reopen: null };
     this.closed = [];
+    this.overlays = [];
+    this.autoHidden = null;
     if (checking()) return;
     this.seen = liveTerminals();
     const generation = (globalThis.__glideGeneration = (globalThis.__glideGeneration ?? 0) + 1);
@@ -110,6 +112,7 @@ export default class Glide extends View {
       this.cursor = null;
       this.home = null;
       this.hide();
+      this.restoreSidebar();
       this.publish();
       cx.notify();
     });
@@ -142,26 +145,91 @@ export default class Glide extends View {
     this.handle.focus();
   }
 
-  announce(zone, regions) {
-    this.hide();
-    if (!this.config.hints) return;
+  async measure(cx) {
     const height = this.size && this.size.height > 0 ? this.size.height : null;
-    this.badgeId = openOverlay({
-      mod: "glide-badge",
-      props: { badge: { title: zone === "sidebar" ? "Sidebar" : "Tabs", hint: hint(zone, regions) } },
-      kind: "window",
-      frame: "none",
-      width: 360,
-      height: 34,
-      ...(height ? { at: { x: 12, y: height - 68 } } : {}),
-    });
+    if (!height) return null;
+    const before = shared("glide.window")?.at ?? 0;
+    const id = openOverlay({ mod: "glide-badge", props: { measure: true }, kind: "window", frame: "none", width: 1, height: 2, at: { x: 0, y: height - 2 } });
+    const until = Date.now() + 400;
+    while ((shared("glide.window")?.at ?? 0) <= before && Date.now() < until) await cx.sleep(8);
+    closeOverlay(id);
+    const width = shared("glide.window")?.width;
+    return width > 0 ? { width, height } : null;
+  }
+
+  open(props, rect) {
+    this.overlays.push(
+      openOverlay({ mod: "glide-badge", props, kind: "window", frame: "none", width: rect.w, height: rect.h, at: { x: rect.x, y: rect.y } }),
+    );
+  }
+
+  async announce(zone, regions, cx) {
+    this.hide();
+    if (this.config.hints) {
+      const badge = { title: zone === "sidebar" ? "Sidebar" : "Tabs", hint: hint(zone, regions) };
+      const win = await this.measure(cx);
+      const box = regionBox(zone, regions, regionSizes(layout(), this.config.mods), win);
+      if (box) {
+        for (const edge of ringEdges(box, 3, win)) this.open({ edge: true }, edge);
+        const chip = { w: Math.min(300, Math.max(160, box.w - 16)), h: 28 };
+        this.open({ badge }, { ...chipSpot(zone, box, chip), ...chip });
+      } else {
+        const height = this.size && this.size.height > 0 ? this.size.height : null;
+        this.open({ badge }, { x: 12, y: height ? height - 68 : 12, w: 360, h: 34 });
+      }
+    }
     this.grab();
   }
 
   hide() {
-    if (!this.badgeId) return;
-    closeOverlay(this.badgeId);
-    this.badgeId = null;
+    for (const id of this.overlays ?? []) closeOverlay(id);
+    this.overlays = [];
+  }
+
+  async showHiddenSidebar(side, cx) {
+    const node = sidebarNode(layout(), this.config.mods);
+    if (!node || !node.hidden || node.side !== side) return false;
+    run("layout.toggle", { id: node.id });
+    this.autoHidden = node.id;
+    await settle(() => Boolean(this.regions().sidebar), false, cx);
+    return Boolean(this.regions().sidebar);
+  }
+
+  restoreSidebar() {
+    if (!this.autoHidden) return;
+    const node = sidebarNode(layout(), this.config.mods);
+    if (node && !node.hidden) run("layout.toggle", { id: this.autoHidden });
+    this.autoHidden = null;
+  }
+
+  async landIn(edges, cx) {
+    this.hide();
+    this.zone = "panes";
+    this.cursor = null;
+    this.home = null;
+    const tab = focused()?.tab;
+    const inTab = panes().filter((p) => p.tab === tab);
+    const start = inTab.find((p) => p.focused) ?? inTab[0];
+    if (!start) return;
+    run("pane.focus", { pane: start.pane });
+    await settle(() => this.handle.is_focused(), true, cx);
+    for (const direction of edges) await walkToEdge(direction, cx);
+  }
+
+  async jumpSpace(jump, cx) {
+    const all = spaces();
+    const next = nextSpace(all.findIndex((s) => s.active), jump.step, all.length);
+    if (next === null) return false;
+    const before = focused()?.space;
+    run("space.select", { id: all[next].id });
+    await settle(() => focused()?.space, before, cx);
+    if (jump.land === "tabs") {
+      if (this.zone === "panes") this.home = null;
+      await this.enterTabs(this.regions(), cx);
+    } else {
+      await this.landIn(jump.land === "bottom" ? ["down", "left"] : ["up", "left"], cx);
+    }
+    return true;
   }
 
   async command(command, cx) {
@@ -255,33 +323,43 @@ export default class Glide extends View {
   async toggleSidebar(cx) {
     const node = sidebarNode(layout(), this.config.mods);
     if (!node) return this.say("Glide", "This layout has no sidebar Glide knows", "warning");
+    if (this.zone === "sidebar" && this.autoHidden) return this.leave("sidebar", cx);
+    this.autoHidden = null;
     if (!node.hidden && this.zone === "sidebar") await this.leave("sidebar", cx);
     run("layout.toggle", { id: node.id });
   }
 
   async inPanes(direction, cx) {
     if (await go(direction, cx)) return;
-    const regions = this.regions();
-    const target = edgeTarget(direction, regions);
-    if (!target) return;
+    let regions = this.regions();
+    let target = edgeTarget(direction, regions);
+    if (!target && (await this.showHiddenSidebar(direction, cx))) {
+      regions = this.regions();
+      target = "sidebar";
+    }
+    if (!target) {
+      const jump = spaceJump("panes", direction, regions);
+      if (jump) await this.jumpSpace(jump, cx);
+      return;
+    }
     this.home = focusedPane();
-    if (target === "sidebar") this.enterSidebar(regions);
-    else this.enterTabs(regions);
+    if (target === "sidebar") await this.enterSidebar(regions, cx);
+    else await this.enterTabs(regions, cx);
   }
 
-  enterSidebar(regions) {
+  async enterSidebar(regions, cx) {
     const index = Math.max(0, spaces().findIndex((s) => s.active));
     this.zone = "sidebar";
     this.cursor = { list: "spaces", index };
     this.grab();
-    this.announce("sidebar", regions);
+    await this.announce("sidebar", regions, cx);
   }
 
-  enterTabs(regions) {
+  async enterTabs(regions, cx) {
     this.zone = "tabs";
     this.cursor = null;
     this.grab();
-    this.announce("tabs", regions);
+    await this.announce("tabs", regions, cx);
   }
 
   async inSidebar(direction, cx) {
@@ -306,11 +384,18 @@ export default class Glide extends View {
   async inTabs(direction, cx) {
     const regions = this.regions();
     if (!regions.tabs) return this.leave("tabs", cx);
+    const jump = spaceJump("tabs", direction, regions);
+    if (jump) return this.jumpSpace(jump, cx);
     const tabs = shownTabs();
     const index = Math.max(0, tabs.findIndex((t) => t.active));
-    const step = tabsMove(index, direction, { side: regions.tabs, tabCount: tabs.length, sidebar: regions.sidebar });
+    const hidden = regions.sidebar ? null : sidebarNode(layout(), this.config.mods);
+    const sidebar = regions.sidebar ?? (hidden?.hidden ? hidden.side : null);
+    const step = tabsMove(index, direction, { side: regions.tabs, tabCount: tabs.length, sidebar });
     if (step.exit) return this.leave("tabs", cx);
-    if (step.enter === "sidebar") return this.enterSidebar(regions);
+    if (step.enter === "sidebar") {
+      if (!regions.sidebar && !(await this.showHiddenSidebar(sidebar, cx))) return;
+      return this.enterSidebar(this.regions(), cx);
+    }
     if (step.index === undefined) return;
     run("tab.select", { id: tabs[step.index].id });
     this.graceUntil = Date.now() + GRACE_MS;
@@ -322,6 +407,7 @@ export default class Glide extends View {
     const regions = this.regions();
     const home = from === "sidebar" ? this.home : null;
     this.hide();
+    if (from === "sidebar") this.restoreSidebar();
     this.zone = "panes";
     this.cursor = null;
     this.home = null;
