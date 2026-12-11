@@ -280,3 +280,11 @@ test("the ring stands aside only where the region's list draws the glow itself",
   assert.equal(glows(integrated, "tabs"), false);
   assert.equal(glows(integrated, "panes"), false);
 });
+
+import { glowStyle, GLOW_STYLES } from "../mods/glide/core.js";
+
+test("the glow style defaults to the accent bar and takes only the known styles", () => {
+  assert.equal(glowStyle(undefined), "bar");
+  assert.equal(glowStyle("neon"), "bar");
+  for (const s of GLOW_STYLES) assert.equal(glowStyle(s), s);
+});

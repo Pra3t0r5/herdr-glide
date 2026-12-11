@@ -269,3 +269,9 @@ export function glows(tree, zone, mods = DEFAULT_MODS) {
     return typeof name === "string" && name.startsWith("glide-") && name !== "glide-badge" && named(name, list);
   });
 }
+
+export const GLOW_STYLES = ["outline", "soft", "bar", "breathe", "halo"];
+
+export function glowStyle(value) {
+  return GLOW_STYLES.includes(value) ? value : "bar";
+}

@@ -72,3 +72,8 @@ test("building copies clones the list, patches it and renames its own references
   await assert.rejects(stat(join(home, "mods", "glide-sheet-tabs")));
   assert.ok(await stat(join(home, "mods", "sheet-tabs", "main.js")));
 });
+
+test("the helper draws every style and falls back to the bar", () => {
+  for (const s of ["soft", "bar", "breathe", "halo"]) assert.ok(HELPER.includes(`style === "${s}"`));
+  assert.ok(HELPER.includes('g.glow || "bar"'));
+});

@@ -1,7 +1,7 @@
 {
   "place": "none",
   "title": "Glide",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "herdr": "0.1.21",
   "palette": [
     { "title": "Glide: reopen the last closed terminal", "command": "glide.reopen", "words": "restore undo close terminal" },

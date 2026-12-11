@@ -26,9 +26,11 @@ It reads your layout, so a sidebar on the right or a tab bar at the bottom works
 
 ## A glow on what you pick (optional)
 
-Run the installer with `--integrate` and the space, agent or tab you land on gets a soft outline in your theme's
-accent color (a 1 px border, a light tint of the same color and a small shadow), only while Glide has the keyboard
-there. The ring and its label then stand aside.
+Run the installer with `--integrate` and the space, agent or tab you land on gets a mark in your theme's accent color,
+only while Glide has the keyboard there: by default a thin bar on the left of the row and an underline under the tab,
+over a faint tint. The ring and its label then stand aside. `"glow"` in `glide.json` picks another style:
+`soft` (a faint outline), `breathe` (a tint that pulses), `halo` (rings fading outward; clipped at the bottom of a tab),
+or `outline` (a solid outline). `glide.glow:<style>` switches it live.
 
 Herdr doesn't tell a mod where another mod draws its rows, so the lists draw the glow themselves: `--integrate` makes
 copies of Herdr's own lists (`glide-sheet-side`, `glide-sheet-tabs`, `glide-spaces`, `glide-agents`, `glide-tabs`) from

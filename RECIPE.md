@@ -127,7 +127,13 @@ of the window: past the bottom terminal into the next space, and a collapsed sid
   `.when(c.active, el => el.bg(sheetColor ?? t.background).font_medium()` in `sheet-tabs`, and
   `.bg(c.active ? t.raised : t.chrome)` in `tabs`. The patch wraps the row in `__glide(el, list)`, a helper prepended
   to the file, which reads `shared("glide")` and, while `zone` is `sidebar` with `cursor.list` equal to the row's list
-  (`spaces`, `agents`) or `zone` is `tabs`, adds `.bg(<accent>2e).border(1).border_color(<accent>).shadow_md()`.
+  (`spaces`, `agents`) or `zone` is `tabs`, draws the style `shared("glide").glow` names (Glide publishes it from
+  `glide.json`'s `"glow"`, default `bar`): `bar` makes the row `relative()`, tints it `<accent>14` and adds an
+  absolute `accent` child, 3 px wide on the row's left (6 px from top and bottom) or 2 px tall under the tab (12 px
+  from each side, 1 px up); `soft` is `<accent>1f` with a 1 px `<accent>73` border; `breathe` adds an absolute
+  `inset_0()` child of `<accent>40` with `.loop("opacity", { from: 0.3, to: 1, period: 1600 })`; `halo` adds three
+  absolute rings at -2, -4 and -6 px in `<accent>61`, `38` and `1f` (a tab bar clips the bottom one); `outline` is
+  `<accent>2e`, a 1 px `accent` border and `shadow_md()`. `glide.glow:<style>` switches it live.
   Since every Glide step selects for real, the glowing row is the active one.
 - A list with no match is not copied, and the ring stays for its region.
 - Personal layouts' `"mod": "<name>"` become `"mod": "glide-<name>"`; Glide counts `glide-<name>` as `<name>`.

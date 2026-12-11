@@ -11,14 +11,32 @@ export const LISTS = {
   tabs: { "main.js": "tabs" },
 };
 
+export const GLOW_STYLES = ["outline", "soft", "bar", "breathe", "halo"];
+
 export const HELPER = `import { shared as __glideShared, theme as __glideTheme } from "herdr";
+import { div as __glideDiv } from "gpui-kit";
+const __glideAlpha = (color, alpha) => (typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? \`\${color}\${alpha}\` : color);
 const __glide = (el, list) => {
   const g = __glideShared("glide");
   const on = Boolean(g) && (list === "tabs" ? g.zone === "tabs" : g.zone === "sidebar" && Boolean(g.cursor) && g.cursor.list === list);
   if (!on) return el;
-  const accent = __glideTheme().accent;
-  const tint = typeof accent === "string" && /^#[0-9a-f]{6}$/i.test(accent) ? \`\${accent}2e\` : accent;
-  return el.bg(tint).border(1).border_color(accent).shadow_md();
+  const a = __glideTheme().accent;
+  const style = g.glow || "bar";
+  if (style === "soft") return el.bg(__glideAlpha(a, "1f")).border(1).border_color(__glideAlpha(a, "73"));
+  if (style === "bar") {
+    const bar = list === "tabs"
+      ? __glideDiv().absolute().bottom(1).left(12).right(12).h(2).rounded(1).bg(a)
+      : __glideDiv().absolute().left(1).top(6).bottom(6).w(3).rounded(2).bg(a);
+    return el.relative().bg(__glideAlpha(a, "14")).child(bar);
+  }
+  if (style === "breathe") {
+    return el.relative().child(__glideDiv().absolute().inset_0().rounded(8).bg(__glideAlpha(a, "40")).loop("opacity", { from: 0.3, to: 1, period: 1600 }));
+  }
+  if (style === "halo") {
+    const ring = (out, alpha, width) => __glideDiv().absolute().top(-out).bottom(-out).left(-out).right(-out).rounded(8 + out).border(width).border_color(__glideAlpha(a, alpha));
+    return el.relative().bg(__glideAlpha(a, "1a")).child(ring(2, "61", 2)).child(ring(4, "38", 2)).child(ring(6, "1f", 1));
+  }
+  return el.bg(__glideAlpha(a, "2e")).border(1).border_color(a).shadow_md();
 };
 `;
 
