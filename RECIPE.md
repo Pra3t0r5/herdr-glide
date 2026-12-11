@@ -32,7 +32,9 @@ of the window: past the bottom terminal into the next space, and a collapsed sid
     starts on the shown space;
   - toward the tab bar (up when it is on top), the tab bar takes the keyboard;
   - toward a hidden sidebar's side, the sidebar is shown (`layout.toggle`) and takes the keyboard; leaving it any
-    way (arrow, `esc`, `enter`, a click elsewhere) hides it again. Toggling it yourself with `cmd+shift+s` while there
+    way (arrow, `esc`, `enter`, a click elsewhere) hides it again. A sidebar folded to a rail (its node narrower than
+    160 px, which is how Herdr's fold button works: `layout.resize`) unfolds to `shared("sidebar.width")` (else 268)
+    with `sidebar.collapsed` false, and folds back to its rail width on leaving, as Herdr's own button would. Toggling it yourself with `cmd+shift+s` while there
     keeps your choice;
   - down from the bottom terminal (with the tab bar on top) selects the next space and puts the keyboard in its tab
     bar; with the tab bar at the bottom the stack is mirrored (up from the top terminal: the previous space's tab

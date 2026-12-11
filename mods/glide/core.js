@@ -121,6 +121,14 @@ export function keyDirection(event) {
   return null;
 }
 
+const pxOf = (node) => (node && node.size && typeof node.size.px === "number" ? node.size.px : null);
+
+export const RAIL_PX = 160;
+
+export function unfoldWidth(remembered, fallback = 268) {
+  return typeof remembered === "number" && remembered >= RAIL_PX ? remembered : fallback;
+}
+
 function allPaths(tree) {
   const out = [];
   const walk = (node, path) => {
@@ -145,7 +153,7 @@ export function sidebarNode(tree, mods = DEFAULT_MODS) {
     const node = p[i];
     const kids = p[i - 1].children;
     const side = kids.indexOf(node) < kids.indexOf(main[i]) ? "left" : "right";
-    if (typeof node.id === "string" && node.id) return { id: node.id, hidden: node.hidden === true, side };
+    if (typeof node.id === "string" && node.id) return { id: node.id, hidden: node.hidden === true, side, px: pxOf(node) };
   }
   return null;
 }
@@ -206,7 +214,6 @@ export function nextSpace(index, step, count) {
   return next >= 0 && next < count ? next : null;
 }
 
-const pxOf = (node) => (node && node.size && typeof node.size.px === "number" ? node.size.px : null);
 
 export function regionSizes(tree, mods = DEFAULT_MODS) {
   const paths = allPaths(tree);

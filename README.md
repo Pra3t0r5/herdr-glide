@@ -12,7 +12,7 @@ going:
 
 - **down** from the bottom terminal goes on to the **next space**, into its tab bar, and **up** from a tab bar goes
   back to the **previous space**'s bottom terminal: the spaces stack into one continuous canvas;
-- a **collapsed sidebar** opens while you are in it and folds away again when you leave.
+- a **collapsed sidebar** (folded to a rail, or hidden) opens while you are in it and folds away again when you leave.
 
 Plain arrows, `esc` and `enter` work too while the sidebar or the tab bar has the keyboard. A ring in your theme's
 accent color, pulsing softly, outlines the part of the window that has the keyboard, with a small label of the keys.
