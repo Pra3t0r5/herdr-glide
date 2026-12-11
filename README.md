@@ -15,13 +15,26 @@ going:
 - a **collapsed sidebar** (folded to a rail, or hidden) opens while you are in it and folds away again when you leave.
 
 Plain arrows, `esc` and `enter` work too while the sidebar or the tab bar has the keyboard. A ring in your theme's
-accent color, pulsing softly, outlines the part of the window that has the keyboard, with a small label of the keys.
+accent color, pulsing softly, outlines the part of the window that has the keyboard, with a small label of the keys;
+with `--integrate`, a glow on the item you picked takes its place.
 
 ![Glide: cmd+option+arrows past the edge, the sidebar, the tab bar, and the three extra chords](assets/teaser.webp)
 
 [Watch it as MP4](assets/teaser.mp4) · 21 s.
 
 It reads your layout, so a sidebar on the right or a tab bar at the bottom works the same way, mirrored.
+
+## A glow on what you pick (optional)
+
+Run the installer with `--integrate` and the space, agent or tab you land on gets a soft outline in your theme's
+accent color (a 1 px border, a light tint of the same color and a small shadow), only while Glide has the keyboard
+there. The ring and its label then stand aside.
+
+Herdr doesn't tell a mod where another mod draws its rows, so the lists draw the glow themselves: `--integrate` makes
+copies of Herdr's own lists (`glide-sheet-side`, `glide-sheet-tabs`, `glide-spaces`, `glide-agents`, `glide-tabs`) from
+the ones your Herdr has, with the glow added where each one paints its selected row, and points your own layouts at
+them. A list your Herdr draws another way is left as is (the ring stays for it). After updating Herdr, run the
+installer again so the copies follow; `--uninstall` points your layouts back at Herdr's lists and removes the copies.
 
 ## Three more chords
 

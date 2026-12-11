@@ -263,3 +263,20 @@ test("a sidebar folded to a rail reports its width, and unfolds to the width it 
   assert.equal(unfoldWidth(undefined), 268);
   assert.equal(unfoldWidth(76), 268);
 });
+
+test("Glide's glow copies of the lists count as the lists they copy", () => {
+  const tree = herdrMain({ sidebarMod: "glide-sheet-side", tabsMod: "glide-sheet-tabs" });
+  tree.children[0].children = [block("spaces", "glide-sheet-side")];
+  assert.deepEqual(findRegions(tree), { sidebar: "left", tabs: "top" });
+});
+
+import { glows } from "../mods/glide/core.js";
+
+test("the ring stands aside only where the region's list draws the glow itself", () => {
+  const plain = herdrMain({ sidebarMod: "sheet-side", tabsMod: "sheet-tabs" });
+  assert.equal(glows(plain, "sidebar"), false);
+  const integrated = herdrMain({ sidebarMod: "glide-sheet-side", tabsMod: "sheet-tabs" });
+  assert.equal(glows(integrated, "sidebar"), true);
+  assert.equal(glows(integrated, "tabs"), false);
+  assert.equal(glows(integrated, "panes"), false);
+});
