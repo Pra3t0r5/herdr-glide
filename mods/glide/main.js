@@ -1,6 +1,6 @@
 import { View, div } from "gpui-kit";
 import { nextCommand, focused, run, panes, spaces, agents, terminals, layout, readTextFile, appHome, checking, setShared, openOverlay, closeOverlay, exec, notify, window, shared } from "herdr";
-import { DIRECTIONS, mergeMods, findRegions, edgeTarget, sidebarMove, tabsMove, landing, hint, keyDirection, DEFAULT_MODS, sidebarNode, copyText, closedTerminals, remember, reopenPlace, parseHookOutput, spaceJump, nextSpace, regionSizes, regionBox, ringEdges, chipSpot } from "./core.js";
+import { DIRECTIONS, mergeMods, findRegions, edgeTarget, sidebarMove, tabsMove, landing, hint, keyDirection, DEFAULT_MODS, sidebarNode, RAIL_PX, unfoldWidth, copyText, closedTerminals, remember, reopenPlace, parseHookOutput, spaceJump, nextSpace, regionSizes, regionBox, ringEdges, chipSpot } from "./core.js";
 
 const SETTLE_MS = 150;
 const GRACE_MS = 400;
@@ -78,6 +78,7 @@ export default class Glide extends View {
     this.closed = [];
     this.overlays = [];
     this.autoHidden = null;
+    this.autoFolded = null;
     if (checking()) return;
     this.seen = liveTerminals();
     const generation = (globalThis.__glideGeneration = (globalThis.__glideGeneration ?? 0) + 1);
@@ -195,7 +196,26 @@ export default class Glide extends View {
     return Boolean(this.regions().sidebar);
   }
 
+  async unfoldRail(cx) {
+    const node = sidebarNode(layout(), this.config.mods);
+    if (!node || node.hidden || node.px === null || node.px >= RAIL_PX) return;
+    const width = unfoldWidth(shared("sidebar.width"));
+    this.autoFolded = { id: node.id, px: node.px };
+    setShared("sidebar.collapsed", false);
+    run("layout.resize", { id: node.id, px: width });
+    await settle(() => sidebarNode(layout(), this.config.mods)?.px ?? null, node.px, cx);
+  }
+
   restoreSidebar() {
+    if (this.autoFolded) {
+      const node = sidebarNode(layout(), this.config.mods);
+      if (node && node.px !== null && node.px >= RAIL_PX) {
+        setShared("sidebar.width", node.px);
+        setShared("sidebar.collapsed", true);
+        run("layout.resize", { id: this.autoFolded.id, px: this.autoFolded.px });
+      }
+      this.autoFolded = null;
+    }
     if (!this.autoHidden) return;
     const node = sidebarNode(layout(), this.config.mods);
     if (node && !node.hidden) run("layout.toggle", { id: this.autoHidden });
@@ -323,8 +343,9 @@ export default class Glide extends View {
   async toggleSidebar(cx) {
     const node = sidebarNode(layout(), this.config.mods);
     if (!node) return this.say("Glide", "This layout has no sidebar Glide knows", "warning");
-    if (this.zone === "sidebar" && this.autoHidden) return this.leave("sidebar", cx);
+    if (this.zone === "sidebar" && (this.autoHidden || this.autoFolded)) return this.leave("sidebar", cx);
     this.autoHidden = null;
+    this.autoFolded = null;
     if (!node.hidden && this.zone === "sidebar") await this.leave("sidebar", cx);
     run("layout.toggle", { id: node.id });
   }
@@ -348,6 +369,7 @@ export default class Glide extends View {
   }
 
   async enterSidebar(regions, cx) {
+    await this.unfoldRail(cx);
     const index = Math.max(0, spaces().findIndex((s) => s.active));
     this.zone = "sidebar";
     this.cursor = { list: "spaces", index };

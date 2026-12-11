@@ -153,8 +153,8 @@ test("plain arrows, escape and enter drive a region; chords and letters do not",
 import { sidebarNode, copyText, closedTerminals, remember, reopenPlace, parseHookOutput } from "../mods/glide/core.js";
 
 test("the sidebar node to toggle is the row child that holds the lists, shown or hidden", () => {
-  assert.deepEqual(sidebarNode(herdrMain()), { id: "sidebar", hidden: false, side: "left" });
-  assert.deepEqual(sidebarNode(herdrMain({ sidebarHidden: true })), { id: "sidebar", hidden: true, side: "left" });
+  assert.deepEqual(sidebarNode(herdrMain()), { id: "sidebar", hidden: false, side: "left", px: null });
+  assert.deepEqual(sidebarNode(herdrMain({ sidebarHidden: true })), { id: "sidebar", hidden: true, side: "left", px: null });
   assert.equal(sidebarNode({ id: "root", type: "column", children: [block("spaces", "spaces"), tabBlock] }), null);
 });
 
@@ -189,9 +189,9 @@ test("a hook answers plain text or a JSON object, and nothing else counts", () =
 import { spaceJump, nextSpace, regionSizes, regionBox, ringEdges, chipSpot } from "../mods/glide/core.js";
 
 test("a hidden sidebar still says which side it is on", () => {
-  assert.deepEqual(sidebarNode(herdrMain({ sidebarHidden: true })), { id: "sidebar", hidden: true, side: "left" });
+  assert.deepEqual(sidebarNode(herdrMain({ sidebarHidden: true })), { id: "sidebar", hidden: true, side: "left", px: null });
   const right = { id: "root", type: "row", children: [{ id: "work", type: "column", children: [tabBlock] }, { id: "side", type: "column", hidden: true, children: [block("a", "agents")] }] };
-  assert.deepEqual(sidebarNode(right), { id: "side", hidden: true, side: "right" });
+  assert.deepEqual(sidebarNode(right), { id: "side", hidden: true, side: "right", px: null });
 });
 
 test("with the tab bar on top, the spaces stack as tabs, terminals, tabs, terminals", () => {
@@ -249,4 +249,17 @@ test("a vertical edge that Herdr would push off the window's side is left out", 
   const tabs = ringEdges({ x: 0, y: 0, w: 1024, h: 42 }, 2, win);
   assert.deepEqual(tabs.map((e) => e.w), [1024, 1024]);
   assert.equal(ringEdges({ x: 268, y: 0, w: 756, h: 42 }, 2, win).length, 3);
+});
+
+import { unfoldWidth, RAIL_PX } from "../mods/glide/core.js";
+
+test("a sidebar folded to a rail reports its width, and unfolds to the width it had", () => {
+  const tree = herdrMain();
+  tree.children[0].size = { px: 76 };
+  const node = sidebarNode(tree);
+  assert.equal(node.px, 76);
+  assert.ok(node.px < RAIL_PX);
+  assert.equal(unfoldWidth(229), 229);
+  assert.equal(unfoldWidth(undefined), 268);
+  assert.equal(unfoldWidth(76), 268);
 });
