@@ -10,12 +10,16 @@ going:
 - **up** from the top terminal puts it in the **tab bar**: `←` `→` step through the tabs, `↓` comes back to the
   top-left terminal, and `←` from the first tab goes on to the sidebar.
 
-Plain arrows, `esc` and `enter` work too while the sidebar or the tab bar has the keyboard. A small pill at the
-bottom left says where the keyboard is and how to get back.
+- **down** from the bottom terminal goes on to the **next space**, into its tab bar, and **up** from a tab bar goes
+  back to the **previous space**'s bottom terminal: the spaces stack into one continuous canvas;
+- a **collapsed sidebar** opens while you are in it and folds away again when you leave.
+
+Plain arrows, `esc` and `enter` work too while the sidebar or the tab bar has the keyboard. A ring in your theme's
+accent color, pulsing softly, outlines the part of the window that has the keyboard, with a small label of the keys.
 
 ![Glide: cmd+option+arrows past the edge, the sidebar, the tab bar, and the three extra chords](assets/teaser.webp)
 
-[Watch it as MP4](assets/teaser.mp4) · 18 s.
+[Watch it as MP4](assets/teaser.mp4) · 21 s.
 
 It reads your layout, so a sidebar on the right or a tab bar at the bottom works the same way, mirrored.
 
@@ -70,7 +74,7 @@ Optional `~/.config/herdr-app/glide.json`:
 
 - `sidebar`, `tabs`: list mods of your own that Glide should treat as the sidebar or the tab bar. Herdr's `spaces`,
   `agents`, `sheet-side`, `tabs`, `sheet-tabs` and `terminals-bar`, and their clones, are known already.
-- `hints: false` hides the pill.
+- `hints: false` hides the ring and its label.
 - `copy`, `reopen`: hooks. Glide runs the command with one more argument, a JSON object describing what it is about
   to copy or reopen (`kind`, `cwd`, `terminal`, `name`, `title`, `program`, `programName`, `agent`, `labels`, `tab`,
   `space`, …), and waits up to 5 s. A `copy` hook prints the text to copy. A `reopen` hook prints

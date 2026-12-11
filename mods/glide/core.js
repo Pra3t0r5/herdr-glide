@@ -108,8 +108,8 @@ export function landing(from, regions) {
 
 export function hint(zone, regions) {
   const arrow = { left: "←", right: "→", up: "↑", down: "↓" };
-  if (zone === "sidebar") return `↑↓ spaces and agents · ${arrow[OPPOSITE[regions.sidebar]]} back · esc`;
-  return `←→ tabs · ${regions.tabs === "bottom" ? "↑" : "↓"} back · esc`;
+  if (zone === "sidebar") return `↑↓ move · ${arrow[OPPOSITE[regions.sidebar]]} back · esc`;
+  return `←→ move · ${regions.tabs === "bottom" ? "↑" : "↓"} back · esc`;
 }
 
 export function keyDirection(event) {
@@ -143,7 +143,9 @@ export function sidebarNode(tree, mods = DEFAULT_MODS) {
     while (i < p.length && i < main.length && p[i] === main[i]) i++;
     if (i === 0 || i >= p.length || p[i - 1].type !== "row") continue;
     const node = p[i];
-    if (typeof node.id === "string" && node.id) return { id: node.id, hidden: node.hidden === true };
+    const kids = p[i - 1].children;
+    const side = kids.indexOf(node) < kids.indexOf(main[i]) ? "left" : "right";
+    if (typeof node.id === "string" && node.id) return { id: node.id, hidden: node.hidden === true, side };
   }
   return null;
 }
@@ -184,4 +186,67 @@ export function parseHookOutput(stdout) {
     }
   }
   return { text };
+}
+
+export function spaceJump(zone, direction, regions) {
+  if (zone === "tabs") {
+    if (regions.tabs === "top" && direction === "up") return { step: -1, land: "bottom" };
+    if (regions.tabs === "bottom" && direction === "down") return { step: 1, land: "top" };
+    return null;
+  }
+  if (regions.tabs === "top") return direction === "down" ? { step: 1, land: "tabs" } : null;
+  if (regions.tabs === "bottom") return direction === "up" ? { step: -1, land: "tabs" } : null;
+  if (direction === "down") return { step: 1, land: "top" };
+  if (direction === "up") return { step: -1, land: "bottom" };
+  return null;
+}
+
+export function nextSpace(index, step, count) {
+  const next = index + step;
+  return next >= 0 && next < count ? next : null;
+}
+
+const pxOf = (node) => (node && node.size && typeof node.size.px === "number" ? node.size.px : null);
+
+export function regionSizes(tree, mods = DEFAULT_MODS) {
+  const paths = allPaths(tree);
+  const side = sidebarNode(tree, mods);
+  const sideNode = side ? paths.map((p) => p[p.length - 1]).find((n) => n.id === side.id) : null;
+  const bar = paths.map((p) => p[p.length - 1]).find((n) => named(modOf(n), mods.tabs));
+  return { sidebar: pxOf(sideNode), tabs: pxOf(bar) };
+}
+
+export function regionBox(zone, regions, sizes, win) {
+  if (!win || !(win.width > 0) || !(win.height > 0)) return null;
+  if (zone === "sidebar") {
+    if (!regions.sidebar || !sizes.sidebar) return null;
+    const w = sizes.sidebar;
+    return { x: regions.sidebar === "left" ? 0 : win.width - w, y: 0, w, h: win.height };
+  }
+  if (zone === "tabs") {
+    if (!regions.tabs || !sizes.tabs) return null;
+    const left = regions.sidebar === "left" && sizes.sidebar ? sizes.sidebar : 0;
+    const right = regions.sidebar === "right" && sizes.sidebar ? sizes.sidebar : 0;
+    const h = sizes.tabs;
+    return { x: left, y: regions.tabs === "top" ? 0 : win.height - h, w: win.width - left - right, h };
+  }
+  return null;
+}
+
+export const SIDE_CLAMP = 48;
+
+export function ringEdges(box, thickness = 2, win = null) {
+  const t = thickness;
+  const nearSide = (e) => win && e.w <= t && (e.x + e.w / 2 < SIDE_CLAMP || e.x + e.w / 2 > win.width - SIDE_CLAMP);
+  return [
+    { x: box.x, y: box.y, w: box.w, h: t },
+    { x: box.x, y: box.y + box.h - t, w: box.w, h: t },
+    { x: box.x, y: box.y + t, w: t, h: box.h - 2 * t },
+    { x: box.x + box.w - t, y: box.y + t, w: t, h: box.h - 2 * t },
+  ].filter((e) => !nearSide(e));
+}
+
+export function chipSpot(zone, box, chip = { w: 300, h: 28 }) {
+  if (zone === "sidebar") return { x: box.x + 8, y: box.y + box.h - chip.h - 10 };
+  return { x: box.x + 8, y: box.y + box.h + 6 };
 }
