@@ -82,6 +82,14 @@ Run «Glide: reload settings» from the command palette after editing it.
 Glide publishes where the keyboard is in Herdr's shared state, `shared("glide")`:
 `{ zone: "panes" | "sidebar" | "tabs", cursor, holdsKeyboard }`. Another mod can read it to draw its own indicator.
 
+## When the chords stop working
+
+Herdr delivers `glide.*` only to a copy of the mod in the layout on screen. If `cmd+option+arrows` and the other chords
+suddenly do nothing, the shown layout most likely lost Glide's 0 px block: another tool rewrote the layout file (a
+mod installer that copies its own template over it, for example). Check with
+`grep -c '"mod": "glide"' ~/.config/herdr-app/layouts/<layout>.json`, and run the installer again: it adds the block
+back and changes nothing else.
+
 ## Development
 
 ```sh

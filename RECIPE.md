@@ -113,6 +113,9 @@ of the window. Three more chords ride along: `cmd+shift+t` reopens the last clos
   loop sends its command on with `run("glide." + command)` and returns.
 - Commands reach only a copy in the shown layout. Herdr's own layouts (`main`, `terminals`, `win98`) are replaced
   on start: clone one (`layout.clone`) and add the block to the clone.
+- **Another tool can rewrite the layout file** and drop the block (seen with a mod installer that copied its own
+  template over the person's layout). Glide then gets no commands at all. Running the installer again restores it;
+  a tool that rebuilds a layout should keep root blocks it doesn't own.
 - Don't create `keys.json`. A file with only these four chords would replace all of Herdr's default keys. Merge
   into the one Herdr writes on first start.
 - Editing `keys.json` makes the file yours: later Herdr releases stop adding their new default keys to it.
