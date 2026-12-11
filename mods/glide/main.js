@@ -1,6 +1,6 @@
 import { View, div } from "gpui-kit";
 import { nextCommand, focused, run, panes, spaces, agents, terminals, layout, readTextFile, appHome, checking, setShared, openOverlay, closeOverlay, exec, notify, window, shared } from "herdr";
-import { DIRECTIONS, mergeMods, findRegions, edgeTarget, sidebarMove, tabsMove, landing, hint, keyDirection, DEFAULT_MODS, sidebarNode, RAIL_PX, unfoldWidth, copyText, closedTerminals, remember, reopenPlace, parseHookOutput, glows, spaceJump, nextSpace, regionSizes, regionBox, ringEdges, chipSpot } from "./core.js";
+import { DIRECTIONS, mergeMods, findRegions, edgeTarget, sidebarMove, tabsMove, landing, hint, keyDirection, DEFAULT_MODS, sidebarNode, RAIL_PX, unfoldWidth, copyText, closedTerminals, remember, reopenPlace, parseHookOutput, glows, glowStyle, spaceJump, nextSpace, regionSizes, regionBox, ringEdges, chipSpot } from "./core.js";
 
 const SETTLE_MS = 150;
 const GRACE_MS = 400;
@@ -74,7 +74,7 @@ export default class Glide extends View {
     this.cursor = null;
     this.home = null;
     this.graceUntil = 0;
-    this.config = { mods: DEFAULT_MODS, hints: true, copy: null, reopen: null };
+    this.config = { mods: DEFAULT_MODS, hints: true, glow: glowStyle(null), copy: null, reopen: null };
     this.closed = [];
     this.overlays = [];
     this.autoHidden = null;
@@ -123,14 +123,14 @@ export default class Glide extends View {
     try {
       const text = await readTextFile(`${appHome()}/glide.json`);
       const parsed = text ? JSON.parse(text) : {};
-      this.config = { mods: mergeMods(parsed), hints: parsed.hints !== false, copy: hookCommand(parsed.copy), reopen: hookCommand(parsed.reopen) };
+      this.config = { mods: mergeMods(parsed), hints: parsed.hints !== false, glow: glowStyle(parsed.glow), copy: hookCommand(parsed.copy), reopen: hookCommand(parsed.reopen) };
     } catch {
-      this.config = { mods: DEFAULT_MODS, hints: true, copy: null, reopen: null };
+      this.config = { mods: DEFAULT_MODS, hints: true, glow: glowStyle(null), copy: null, reopen: null };
     }
   }
 
   publish() {
-    const state = { zone: this.zone, cursor: this.cursor, holdsKeyboard: this.handle.is_focused() };
+    const state = { zone: this.zone, cursor: this.cursor, holdsKeyboard: this.handle.is_focused(), glow: this.config.glow };
     const text = JSON.stringify(state);
     if (text === this.published) return;
     this.published = text;
@@ -254,6 +254,10 @@ export default class Glide extends View {
 
   async command(command, cx) {
     if (command === "reload") return this.loadConfig();
+    if (command.startsWith("glow:")) {
+      this.config = { ...this.config, glow: glowStyle(command.slice(5)) };
+      return;
+    }
     if (command === "back") return this.zone === "panes" ? undefined : this.leave(this.zone, cx);
     if (command === "copy") return this.copy();
     if (command === "reopen") return this.reopen(cx);
