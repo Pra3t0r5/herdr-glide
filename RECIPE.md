@@ -116,6 +116,24 @@ of the window: past the bottom terminal into the next space, and a collapsed sid
 - No network. It runs `sh` with the platform's clipboard program for copy, and the hook commands the person sets in
   `glide.json`. It reads no files outside its folder but `glide.json`.
 
+## Integrate (optional): a glow on what you pick
+
+`scripts/integrate.mjs`, run by `install.mjs --integrate`:
+
+- For each of Herdr's lists present in `mods/` (`sheet-side`, `sheet-tabs`, `spaces`, `agents`, `tabs`), it copies the
+  folder to `mods/glide-<name>`, rewrites the copy's own references (`mods/<name>/` asset paths and
+  `openOverlay({ mod: "<name>" })` menus) to the copy's name, and patches where the list paints its selected row:
+  `.when(<active>, el => el.bg(t.selected))` in the spaces and agents lists, the active tab's
+  `.when(c.active, el => el.bg(sheetColor ?? t.background).font_medium()` in `sheet-tabs`, and
+  `.bg(c.active ? t.raised : t.chrome)` in `tabs`. The patch wraps the row in `__glide(el, list)`, a helper prepended
+  to the file, which reads `shared("glide")` and, while `zone` is `sidebar` with `cursor.list` equal to the row's list
+  (`spaces`, `agents`) or `zone` is `tabs`, adds `.bg(<accent>2e).border(1).border_color(<accent>).shadow_md()`.
+  Since every Glide step selects for real, the glowing row is the active one.
+- A list with no match is not copied, and the ring stays for its region.
+- Personal layouts' `"mod": "<name>"` become `"mod": "glide-<name>"`; Glide counts `glide-<name>` as `<name>`.
+  `--uninstall` reverses the names and removes the copies.
+- With the region's list integrated, Glide opens no ring and no label (`glows()` in `core.js`).
+
 ## Watch out
 
 - **Focus is asynchronous.** `focused().pane` doesn't change right after `run("pane.go")`. Poll it every 4 ms for
@@ -148,6 +166,10 @@ of the window: past the bottom terminal into the next space, and a collapsed sid
 - **Herdr has no window size** for a mod; the anchor's height comes from `on_size_change`, the width from the
   measuring window.
 
+- **No mod can read another mod's row positions** (GPUI gives sizes, not positions), and GPUI has only black preset
+  shadows: the glow is a border, an 18% tint (`#rrggbb2e`) and `shadow_md()`, drawn by the list itself.
+- **The copies freeze Herdr's lists at install time.** Run the installer again after a Herdr update.
+
 ## Done when
 
 - `herdr-app check` passes for `mods/glide` and `mods/glide-badge`, and `herdr-app status` shows no errors.
@@ -163,6 +185,9 @@ of the window: past the bottom terminal into the next space, and a collapsed sid
 - Real key presses do the same: `cmd+option+←` at the edge, then plain `↓`, `↑`, `esc`.
 - While a region holds the keyboard, `herdr-app status` lists the `glide-badge` overlays (ring edges and label);
   after leaving, none.
+- `install.mjs --integrate` builds the five copies on Herdr 0.1.21, `herdr-app check` passes for each, and personal
+  layouts point at them. In the sidebar the active space has an `accent` border; walking down to the agents moves it
+  to the focused agent; in the tab bar, the active tab has it. `herdr-app status` lists no `glide-badge` overlay then.
 - With the sidebar hidden (`cmd+shift+s`), `glide.left` at the left edge shows it with the ring, and `glide.right`
   hides it again.
 - From the bottom-right terminal of the first space, `glide.down` makes the second space shown with `zone` `tabs`;

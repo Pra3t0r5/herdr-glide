@@ -13,5 +13,5 @@ jobs:
           node-version: 22
       - run: npm test
       - run: sh -n install.sh
-      - run: node --check scripts/install.mjs
+      - run: node --check scripts/install.mjs && node --check scripts/integrate.mjs
       - run: for f in mods/*/mod.json keys.json package.json; do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" || exit 1; done

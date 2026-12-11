@@ -13,7 +13,11 @@ export function mergeMods(config) {
   return { sidebar: list("sidebar"), tabs: list("tabs") };
 }
 
-const named = (name, list) => typeof name === "string" && list.some((m) => name === m || name.startsWith(`${m}-`));
+const named = (name, list) => {
+  if (typeof name !== "string") return false;
+  const bare = name.startsWith("glide-") ? name.slice(6) : name;
+  return list.some((m) => bare === m || bare.startsWith(`${m}-`));
+};
 
 const modOf = (node) => (node && typeof node.content === "object" && node.content ? node.content.mod : undefined);
 
@@ -256,4 +260,12 @@ export function ringEdges(box, thickness = 2, win = null) {
 export function chipSpot(zone, box, chip = { w: 300, h: 28 }) {
   if (zone === "sidebar") return { x: box.x + 8, y: box.y + box.h - chip.h - 10 };
   return { x: box.x + 8, y: box.y + box.h + 6 };
+}
+
+export function glows(tree, zone, mods = DEFAULT_MODS) {
+  const list = zone === "sidebar" ? mods.sidebar : zone === "tabs" ? mods.tabs : [];
+  return allPaths(tree).some((p) => {
+    const name = modOf(p[p.length - 1]);
+    return typeof name === "string" && name.startsWith("glide-") && name !== "glide-badge" && named(name, list);
+  });
 }

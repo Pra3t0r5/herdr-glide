@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { buildCopies, removeCopies, pointLayout, unpointLayout, PREFIX } from "./integrate.mjs";
 
 export const MOD = "glide";
 export const FOLDERS = { glide: "Glide", "glide-badge": "Glide badge" };
@@ -98,7 +99,7 @@ async function personalLayouts(home) {
   return names.filter((n) => !shipped.has(n)).map((n) => ({ name: n, path: join(dir, `${n}.json`) }));
 }
 
-export async function install(home, { force = false, dryRun = false, log = console.log } = {}) {
+export async function install(home, { force = false, dryRun = false, integrate = false, log = console.log } = {}) {
   if (!(await exists(join(home, "keys.json")))) throw new Error(`no ${join(home, "keys.json")}: open Herdr once so it writes its keys, then run this again`);
   for (const [folder, title] of Object.entries(FOLDERS)) {
     const own = await readJson(join(home, "mods", folder, "mod.json"), null);
@@ -119,11 +120,14 @@ export async function install(home, { force = false, dryRun = false, log = conso
   log(`keys     ${plan.changed.length ? `${dryRun ? "would bind" : "bound"} ${plan.changed.join(", ")}` : "already bound"}`);
   if (plan.changed.length && !dryRun) await writeFile(keysPath, `${JSON.stringify(plan.keys, null, 2)}\n`);
 
+  const glow = integrate ? await buildCopies(home, { dryRun, log }) : [];
   for (const layout of await personalLayouts(home)) {
     const before = await readFile(layout.path, "utf8");
     const after = addBlock(before);
-    log(`layout   ${layout.name}: ${after.status === "added" && dryRun ? "would add" : after.status}`);
-    if (after.status === "added" && !dryRun) await writeFile(layout.path, after.text);
+    const pointed = pointLayout(after.text, glow);
+    const note = pointed.count ? `, ${dryRun ? "would point" : "points"} ${pointed.count} list${pointed.count === 1 ? "" : "s"} at the glow copies` : "";
+    log(`layout   ${layout.name}: ${after.status === "added" && dryRun ? "would add" : after.status}${note}`);
+    if ((after.status === "added" || pointed.count) && !dryRun) await writeFile(layout.path, pointed.text);
   }
   return plan;
 }
@@ -145,9 +149,12 @@ export async function uninstall(home, { dryRun = false, log = console.log } = {}
   for (const layout of await personalLayouts(home)) {
     const before = await readFile(layout.path, "utf8");
     const after = removeBlock(before);
+    const unpointed = unpointLayout(after.text);
     if (after.status === "removed") log(`layout   ${layout.name}: ${dryRun ? "would remove" : "removed"} the Glide block`);
-    if (after.status === "removed" && !dryRun) await writeFile(layout.path, after.text);
+    if (unpointed.count) log(`layout   ${layout.name}: ${dryRun ? "would point" : "points"} ${unpointed.count} list${unpointed.count === 1 ? "" : "s"} back at Herdr's own`);
+    if ((after.status === "removed" || unpointed.count) && !dryRun) await writeFile(layout.path, unpointed.text);
   }
+  await removeCopies(home, { dryRun, log });
 }
 
 async function main(argv) {
@@ -155,7 +162,7 @@ async function main(argv) {
   const homeArg = argv.find((a) => a.startsWith("--home="));
   const home = homeArg ? homeArg.slice(7) : process.env.HERDR_APP_HOME || join(homedir(), ".config", "herdr-app");
   if (flags.has("--help")) {
-    console.log("usage: install.mjs [--uninstall] [--force] [--dry-run] [--home=<herdr-app home>]");
+    console.log("usage: install.mjs [--integrate] [--uninstall] [--force] [--dry-run] [--home=<herdr-app home>]");
     return 0;
   }
   if (!(await exists(home))) {
@@ -167,9 +174,10 @@ async function main(argv) {
     await uninstall(home, { dryRun });
     return 0;
   }
-  await install(home, { force: flags.has("--force"), dryRun });
+  await install(home, { force: flags.has("--force"), dryRun, integrate: flags.has("--integrate") });
   if (dryRun) return 0;
-  for (const folder of Object.keys(FOLDERS)) {
+  const copies = flags.has("--integrate") ? (await readdir(join(home, "mods"))).filter((n) => n.startsWith(PREFIX) && n !== "glide-badge") : [];
+  for (const folder of [...Object.keys(FOLDERS), ...copies]) {
     const check = spawnSync("herdr-app", ["check", join(home, "mods", folder)], { encoding: "utf8" });
     if (check.error) {
       console.log("check    herdr-app is not on PATH: run `herdr-app check` on each mod yourself");

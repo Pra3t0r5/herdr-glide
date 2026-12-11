@@ -1,6 +1,6 @@
 import { View, div } from "gpui-kit";
 import { nextCommand, focused, run, panes, spaces, agents, terminals, layout, readTextFile, appHome, checking, setShared, openOverlay, closeOverlay, exec, notify, window, shared } from "herdr";
-import { DIRECTIONS, mergeMods, findRegions, edgeTarget, sidebarMove, tabsMove, landing, hint, keyDirection, DEFAULT_MODS, sidebarNode, RAIL_PX, unfoldWidth, copyText, closedTerminals, remember, reopenPlace, parseHookOutput, spaceJump, nextSpace, regionSizes, regionBox, ringEdges, chipSpot } from "./core.js";
+import { DIRECTIONS, mergeMods, findRegions, edgeTarget, sidebarMove, tabsMove, landing, hint, keyDirection, DEFAULT_MODS, sidebarNode, RAIL_PX, unfoldWidth, copyText, closedTerminals, remember, reopenPlace, parseHookOutput, glows, spaceJump, nextSpace, regionSizes, regionBox, ringEdges, chipSpot } from "./core.js";
 
 const SETTLE_MS = 150;
 const GRACE_MS = 400;
@@ -166,7 +166,7 @@ export default class Glide extends View {
 
   async announce(zone, regions, cx) {
     this.hide();
-    if (this.config.hints) {
+    if (this.config.hints && !glows(layout(), zone, this.config.mods)) {
       const badge = { title: zone === "sidebar" ? "Sidebar" : "Tabs", hint: hint(zone, regions) };
       const win = await this.measure(cx);
       const box = regionBox(zone, regions, regionSizes(layout(), this.config.mods), win);
